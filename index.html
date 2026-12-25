@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070a12">
+  <meta name="description" content="PromptCraft giúp tạo và tối ưu prompt, đồng thời xuất kỹ năng AI thành file SKILL.md.">
+  <title>PromptCraft v1.2.0 — Công cụ tạo Prompt &amp; Skill</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23070a12'/%3E%3Ctext x='20' y='28' text-anchor='middle' font-size='28' fill='%234ade80'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070a12;
+      --surface: rgba(13, 18, 32, .72);
+      --elevated: rgba(20, 28, 48, .78);
+      --border: rgba(255, 255, 255, .12);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --subtle: #64748b;
+      --green: #4ade80;
+      --green-soft: rgba(34, 197, 94, .15);
+      --radius: 16px;
+      --spring: cubic-bezier(.22, 1, .36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 12% 20%, rgba(39, 57, 122, .34), transparent 48%),
+        radial-gradient(ellipse at 84% 46%, rgba(8, 95, 65, .24), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font: 15px/1.6 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; }
+    button, input, select, textarea { font: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--green);
+      outline-offset: 3px;
+    }
+    .container { width: min(1060px, calc(100% - 40px)); margin-inline: auto; }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+      background: rgba(7, 10, 18, .76);
+      backdrop-filter: blur(20px);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+    .brand-mark, .feature-icon { display: grid; place-items: center; color: var(--green); border: 1px solid rgba(74, 222, 128, .28); background: var(--green-soft); }
+    .brand-mark { width: 30px; height: 30px; border-radius: 9px; }
+    .version { padding: 2px 8px; border: 1px solid rgba(74, 222, 128, .25); border-radius: 999px; color: var(--green); background: var(--green-soft); font: 500 11px "JetBrains Mono", monospace; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .button {
+      display: inline-flex;
+      min-height: 38px;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border: 1px solid rgba(255, 255, 255, .15);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .06);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .2s var(--spring), border-color .2s, background .2s;
+    }
+    .button:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .1); }
+    .button-primary { color: #dcfce7; border-color: rgba(74, 222, 128, .45); background: rgba(34, 197, 94, .2); }
+    .button-primary:hover { border-color: rgba(134, 239, 172, .7); background: rgba(74, 222, 128, .28); }
+    .button-subtle { min-height: 32px; padding: 5px 10px; color: var(--muted); font-size: 12px; }
+    .button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
+
+    .hero { max-width: 740px; margin: auto; padding: 64px 0 34px; text-align: center; }
+    .kicker { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px rgba(74, 222, 128, .7); }
+    h1 { margin: 0 0 14px; font-size: clamp(32px, 5vw, 46px); line-height: 1.15; letter-spacing: -.04em; }
+    .hero p { max-width: 590px; margin: auto; color: var(--muted); font-size: 15.5px; }
+    .workspace-section { padding: 10px 0 82px; }
+    .panel, .feature-card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 24px 64px -24px rgba(0, 0, 0, .65), inset 0 1px rgba(255, 255, 255, .16);
+      backdrop-filter: blur(24px) saturate(140%);
+    }
+    .panel { padding: 24px; border-radius: 22px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
+    .model-picker { display: flex; align-items: center; gap: 10px; color: var(--subtle); font-size: 12px; }
+    select, .api-input {
+      min-height: 38px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 9px;
+      background: var(--elevated);
+      color: var(--text);
+    }
+    select { min-width: 215px; padding: 7px 10px; font: 12px "JetBrains Mono", monospace; }
+    select option { background: #101729; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); width: min(344px, 100%); padding: 3px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255, 255, 255, .04); }
+    .tab { padding: 7px 8px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab[aria-selected="true"] { border-color: rgba(74, 222, 128, .4); background: rgba(34, 197, 94, .2); color: #dcfce7; }
+    .api-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-bottom: 18px; padding: 11px; border: 1px solid rgba(255, 255, 255, .09); border-radius: 11px; background: rgba(7, 10, 18, .45); }
+    .api-bar label { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .api-input { flex: 1; min-width: 180px; padding: 7px 10px; font: 12px "JetBrains Mono", monospace; }
+    .api-note { flex-basis: 100%; color: var(--subtle); font-size: 11px; }
+    .editor-grid { display: grid; gap: 16px; }
+    .field-card { padding: 17px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; background: rgba(7, 10, 18, .48); }
+    .field-card:focus-within { border-color: rgba(74, 222, 128, .5); }
+    .field-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .hint { color: var(--subtle); font-weight: 400; }
+    textarea { display: block; width: 100%; min-height: 105px; resize: vertical; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 14px; line-height: 1.65; }
+    textarea::placeholder { color: var(--subtle); }
+    .field-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding-top: 11px; border-top: 1px solid rgba(255, 255, 255, .08); }
+    .toast { min-height: 20px; color: var(--green); font-size: 12px; }
+    .toast.error { color: #f87171; }
+    .output { min-height: 140px; overflow-wrap: anywhere; white-space: pre-wrap; color: #e2e8f0; font: 13px/1.7 "JetBrains Mono", monospace; }
+    .output.placeholder { color: var(--subtle); font-family: Inter, sans-serif; }
+    .output-actions { display: flex; gap: 7px; }
+    .features { padding-bottom: 88px; }
+    .section-head { margin-bottom: 26px; }
+    .section-head h2 { margin: 0 0 5px; font-size: 24px; letter-spacing: -.025em; }
+    .section-head p, .feature-card p { margin: 0; color: var(--muted); }
+    .section-head p { font-size: 15px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .feature-card { padding: 20px; border-radius: 14px; box-shadow: none; transition: transform .2s var(--spring), border-color .2s; }
+    .feature-card:hover { transform: translateY(-2px); border-color: rgba(74, 222, 128, .45); }
+    .feature-icon { width: 36px; height: 36px; margin-bottom: 13px; border-radius: 10px; }
+    .feature-card h3 { margin: 0 0 5px; font-size: 15px; }
+    .feature-card p { font-size: 13px; }
+    footer { border-top: 1px solid rgba(255, 255, 255, .08); padding: 23px 0; color: var(--subtle); font-size: 12px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--green); }
+
+    @media (max-width: 640px) {
+      .container { width: min(100% - 28px, 1060px); }
+      .nav { min-height: 60px; }
+      .nav-actions .github-label { display: none; }
+      .hero { padding-top: 48px; }
+      .panel { padding: 16px; }
+      .toolbar { align-items: stretch; }
+      .model-picker { justify-content: space-between; }
+      .model-picker select { flex: 1; min-width: 0; }
+      .tabs { width: 100%; }
+      .hint { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="#" aria-label="PromptCraft trang chủ">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        PromptCraft <span class="version">v1.2.0</span>
+      </a>
+      <nav class="nav-actions" aria-label="Liên kết">
+        <a class="button" href="https://github.com/JAKE-BIT-ski/PromptCraft" target="_blank" rel="noopener noreferrer" aria-label="Mở PromptCraft trên GitHub">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          <span class="github-label">GitHub</span>
+        </a>
+        <a class="button button-primary" href="https://github.com/JAKE-BIT-ski/PromptCraft/releases" target="_blank" rel="noopener noreferrer">
+          Tải bản Desktop
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="kicker"><span class="status-dot" aria-hidden="true"></span> Dùng Gemini ngay trên trình duyệt — không cần cài đặt</div>
+      <h1>Biến ý tưởng thô thành Prompt &amp; Skill rõ ràng</h1>
+      <p>Tạo prompt, tối ưu câu lệnh hiện có hoặc xuất quy trình thành file SKILL.md. Bạn kết nối trực tiếp với Gemini bằng API Key của mình.</p>
+    </section>
+
+    <section class="workspace-section" aria-label="Không gian tạo prompt">
+      <div class="panel">
+        <div class="toolbar">
+          <label class="model-picker" for="modelSelect">Model
+            <select id="modelSelect">
+              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            </select>
+          </label>
+          <div class="tabs" role="tablist" aria-label="Chọn chế độ">
+            <button class="tab" id="tab-create" type="button" role="tab" aria-selected="true" data-mode="create">Tạo Prompt</button>
+            <button class="tab" id="tab-edit" type="button" role="tab" aria-selected="false" data-mode="edit">Sửa Prompt</button>
+            <button class="tab" id="tab-skill" type="button" role="tab" aria-selected="false" data-mode="skill">Tạo Skill</button>
+          </div>
+        </div>
+
+        <div class="api-bar">
+          <label for="apiKeyInput">Gemini API Key</label>
+          <input class="api-input" id="apiKeyInput" type="password" placeholder="Dán API Key của bạn (AIza...)" autocomplete="off" spellcheck="false">
+          <button class="button" id="saveKeyButton" type="button">Lưu Key</button>
+          <button class="button button-subtle" id="clearKeyButton" type="button">Xóa</button>
+          <span class="api-note">Key được lưu trong localStorage trên trình duyệt này và gửi trực tiếp đến Gemini API của Google khi bạn tạo nội dung. Không nhập key trên thiết bị dùng chung.</span>
+        </div>
+
+        <div class="editor-grid">
+          <section class="field-card" aria-labelledby="inputLabel">
+            <label class="field-label" id="inputLabel" for="ideaInput">
+              <span>Ý tưởng ban đầu</span>
+              <span class="hint">Nhấn Ctrl + Enter để chạy</span>
+            </label>
+            <textarea id="ideaInput" placeholder="Ví dụ: Viết prompt giúp kiểm tra lỗi logic trong đoạn code Python và giải thích ngắn gọn cách sửa..."></textarea>
+            <div class="field-footer">
+              <span class="toast" id="statusToast" role="status" aria-live="polite"></span>
+              <button class="button button-primary" id="runButton" type="button">
+                Bắt đầu
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </button>
+            </div>
+          </section>
+
+          <section class="field-card" aria-labelledby="outputLabel">
+            <div class="field-label">
+              <span id="outputLabel">Kết quả (Prompt hoàn chỉnh)</span>
+              <div class="output-actions">
+                <button class="button button-subtle" id="downloadButton" type="button" hidden>Tải SKILL.md</button>
+                <button class="button button-subtle" id="copyButton" type="button">Sao chép</button>
+              </div>
+            </div>
+            <div class="output placeholder" id="outputBox" aria-live="polite">Nhập Gemini API Key, điền ý tưởng rồi bấm “Bắt đầu” để tạo kết quả.</div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" aria-labelledby="featuresTitle">
+      <div class="section-head">
+        <h2 id="featuresTitle">Thiết kế cho quy trình làm việc thực tế</h2>
+        <p>Tối giản thao tác, tập trung vào độ chính xác của câu lệnh đầu ra.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">✦</div>
+          <h3>Tạo và tối ưu Prompt</h3>
+          <p>Chuyển ý tưởng thành prompt có vai trò, nhiệm vụ, yêu cầu và định dạng đầu ra rõ ràng.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">⌘</div>
+          <h3>Xuất file SKILL.md</h3>
+          <p>Đóng gói quy trình, điều kiện sử dụng và ràng buộc thành file Markdown có thể tải xuống.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">◎</div>
+          <h3>Kết nối trực tiếp Gemini</h3>
+          <p>Chọn model Gemini và gửi yêu cầu trực tiếp từ trình duyệt; website không có máy chủ trung gian.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>PromptCraft v1.2.0</span>
+      <a href="https://github.com/JAKE-BIT-ski/PromptCraft" target="_blank" rel="noopener noreferrer">github.com/JAKE-BIT-ski/PromptCraft</a>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const storageKey = "promptcraft_gemini_key";
+      const apiKeyInput = document.getElementById("apiKeyInput");
+      const ideaInput = document.getElementById("ideaInput");
+      const modelSelect = document.getElementById("modelSelect");
+      const outputBox = document.getElementById("outputBox");
+      const runButton = document.getElementById("runButton");
+      const downloadButton = document.getElementById("downloadButton");
+      const toast = document.getElementById("statusToast");
+      let currentMode = "create";
+      let toastTimeout;
+
+      const modeDetails = {
+        create: {
+          input: "Ý tưởng ban đầu",
+          output: "Kết quả (Prompt hoàn chỉnh)",
+          placeholder: "Ví dụ: Viết prompt giúp kiểm tra lỗi logic trong đoạn code Python và giải thích ngắn gọn cách sửa..."
+        },
+        edit: {
+          input: "Prompt cũ và yêu cầu sửa",
+          output: "Kết quả (Prompt đã tối ưu)",
+          placeholder: "Dán Prompt hiện có và nêu rõ phần bạn muốn rút gọn, bổ sung hoặc đổi định dạng..."
+        },
+        skill: {
+          input: "Mô tả Skill cần tạo",
+          output: "Kết quả (SKILL.md)",
+          placeholder: "Mô tả quy trình lặp lại bạn muốn đóng gói thành file SKILL.md cho AI/Agent..."
+        }
+      };
+
+      try {
+        apiKeyInput.value = localStorage.getItem(storageKey) || "";
+      } catch {
+        showToast("Trình duyệt không cho phép truy cập localStorage.", true);
+      }
+
+      function showToast(message, isError = false) {
+        window.clearTimeout(toastTimeout);
+        toast.textContent = message;
+        toast.classList.toggle("error", isError);
+        toastTimeout = window.setTimeout(() => {
+          toast.textContent = "";
+          toast.classList.remove("error");
+        }, 4000);
+      }
+
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          currentMode = tab.dataset.mode;
+          document.querySelectorAll(".tab").forEach((item) => {
+            item.setAttribute("aria-selected", String(item === tab));
+          });
+          document.getElementById("inputLabel").firstElementChild.textContent = modeDetails[currentMode].input;
+          document.getElementById("outputLabel").textContent = modeDetails[currentMode].output;
+          ideaInput.placeholder = modeDetails[currentMode].placeholder;
+          downloadButton.hidden = currentMode !== "skill" || !outputBox.dataset.generated;
+        });
+      });
+
+      document.getElementById("saveKeyButton").addEventListener("click", () => {
+        const key = apiKeyInput.value.trim();
+        if (!key) {
+          showToast("Hãy dán API Key trước khi lưu.", true);
+          apiKeyInput.focus();
+          return;
+        }
+        try {
+          localStorage.setItem(storageKey, key);
+          showToast("Đã lưu API Key trên trình duyệt này.");
+        } catch {
+          showToast("Không thể lưu API Key. Kiểm tra cài đặt trình duyệt.", true);
+        }
+      });
+
+      document.getElementById("clearKeyButton").addEventListener("click", () => {
+        try {
+          localStorage.removeItem(storageKey);
+          apiKeyInput.value = "";
+          showToast("Đã xóa API Key khỏi trình duyệt.");
+        } catch {
+          showToast("Không thể xóa API Key khỏi localStorage.", true);
+        }
+      });
+
+      async function runGemini() {
+        const apiKey = apiKeyInput.value.trim();
+        const prompt = ideaInput.value.trim();
+        if (!apiKey) {
+          showToast("Hãy nhập Gemini API Key ở thanh phía trên.", true);
+          apiKeyInput.focus();
+          return;
+        }
+        if (!prompt) {
+          showToast("Hãy nhập ý tưởng trước khi chạy.", true);
+          ideaInput.focus();
+          return;
+        }
+
+        const instruction = currentMode === "skill"
+          ? `You are an expert AI Agent Skill Architect. Create a complete, reusable SKILL.md file written in Vietnamese for this idea:\n\n${prompt}\n\nUse this exact structure:\n---\nname: <kebab-case-name>\ndescription: <concise description>\n---\n\n# <Skill Title>\n## Khi nào sử dụng\n## Quy trình từng bước\n## Ràng buộc & Lưu ý\n## Định dạng đầu ra\n\nReturn ONLY the SKILL.md content.`
+          : currentMode === "edit"
+            ? `You are an expert Prompt Engineer. Rewrite and optimize the following prompt or edit request in Vietnamese so it is clear, concise, structured, and ready to paste into an AI:\n\n${prompt}\n\nReturn ONLY the improved prompt.`
+            : `You are an expert Prompt Engineer. Turn the following idea into ONE complete, ready-to-paste Prompt in Vietnamese. Include Role, Task, Requirements, and Output Format:\n\n${prompt}\n\nReturn ONLY the final prompt.`;
+
+        runButton.disabled = true;
+        runButton.textContent = "Đang xử lý...";
+        outputBox.classList.remove("placeholder");
+        outputBox.textContent = `Đang gọi ${modelSelect.value}...`;
+        outputBox.dataset.generated = "";
+        downloadButton.hidden = true;
+        showToast("Đang tạo nội dung từ Gemini API...");
+
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelSelect.value)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: instruction }] }] })
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data?.error?.message || `Lỗi HTTP ${response.status}`);
+          }
+          const text = data?.candidates?.[0]?.content?.parts
+            ?.map((part) => part.text || "")
+            .join("")
+            .trim();
+          if (!text) throw new Error("Gemini API không trả về nội dung.");
+
+          outputBox.textContent = text;
+          outputBox.dataset.generated = "true";
+          downloadButton.hidden = currentMode !== "skill";
+          showToast("Hoàn tất!");
+        } catch (error) {
+          outputBox.textContent = `Không gọi được API: ${error.message}`;
+          showToast("Có lỗi khi gọi Gemini API. Kiểm tra API Key, quyền truy cập và thử lại.", true);
+        } finally {
+          runButton.disabled = false;
+          runButton.innerHTML = `Bắt đầu <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
+        }
+      }
+
+      runButton.addEventListener("click", runGemini);
+      ideaInput.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") runGemini();
+      });
+
+      document.getElementById("copyButton").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(outputBox.textContent);
+          showToast("Đã sao chép nội dung.");
+        } catch {
+          showToast("Không thể sao chép. Hãy cấp quyền clipboard cho trang.", true);
+        }
+      });
+
+      downloadButton.addEventListener("click", () => {
+        if (!outputBox.dataset.generated) {
+          showToast("Hãy tạo Skill trước khi tải file.", true);
+          return;
+        }
+        const blob = new Blob([outputBox.textContent], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "SKILL.md";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast("Đã tải SKILL.md.");
+      });
+    })();
+  </script>
+</body>
+</html>

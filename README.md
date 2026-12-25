@@ -1,25 +1,27 @@
 # PromptCraft
 
-PromptCraft is a desktop app for creating, refining, and exporting AI prompts and agent skills. It supports Gemini API models and local Ollama models.
+PromptCraft v1.2.0 is a browser-based tool for creating and refining AI prompts and exporting agent skills. The separate desktop app also supports local Ollama models.
+
+## Web app
+
+Open `index.html` in a browser, or publish the repository with GitHub Pages. The web app can create prompts, improve existing prompts, and generate downloadable `SKILL.md` files using Gemini.
+
+The Gemini API Key is stored in the browser's localStorage when you choose to save it, and is sent directly from the browser to Google's Gemini API. Do not save your key on a shared device.
 
 ## Download
 
-Download the Windows executable from the latest release:
-
-**[Download PromptCraft v1.1.0](https://github.com/JAKE-BIT-ski/PromptCraft/releases/download/v1.1.0/PromptCraft.exe)**
-
-For release details, see [PromptCraft v1.1.0](https://github.com/JAKE-BIT-ski/PromptCraft/releases/tag/v1.1.0).
+Download the Windows desktop executable from the [latest release](https://github.com/JAKE-BIT-ski/PromptCraft/releases).
 
 ## Features
 
 - Generate prompts from rough ideas
 - Refine existing prompts
 - Export `SKILL.md` files with YAML frontmatter
-- Test and select available Gemini models
-- Use local Ollama models
-- Check for newer GitHub releases
+- Select Gemini models in the web app
+- Use local Ollama models in the desktop app
+- Check for newer GitHub releases in the desktop app
 
-## Run from Source
+## Run Desktop App from Source
 
 ```bash
 pip install -r requirements.txt
